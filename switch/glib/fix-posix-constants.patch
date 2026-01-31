@@ -1,0 +1,28 @@
+--- glib-2.87.2/glib/ghostutils.c.orig	2026-01-31 14:09:36.551975347 -0500
++++ glib-2.87.2/glib/ghostutils.c	2026-01-31 14:09:44.776639945 -0500
+@@ -22,6 +22,11 @@
+ #include "config.h"
+ #include "glibconfig.h"
+ 
++/* Nintendo Switch and other embedded platforms don't define this POSIX constant */
++#ifndef _POSIX_HOST_NAME_MAX
++#define _POSIX_HOST_NAME_MAX 255
++#endif
++
+ #include <string.h>
+ 
+ #ifdef G_OS_UNIX
+--- glib-2.87.2/glib/gutils.c.orig	2026-01-31 14:09:36.552605291 -0500
++++ glib-2.87.2/glib/gutils.c	2026-01-31 14:09:44.776971927 -0500
+@@ -30,6 +30,11 @@
+ 
+ #include "config.h"
+ 
++/* Nintendo Switch and other embedded platforms don't define this POSIX constant */
++#ifndef _POSIX_HOST_NAME_MAX
++#define _POSIX_HOST_NAME_MAX 255
++#endif
++
+ #include "gutils.h"
+ #include "gutilsprivate.h"
+ 

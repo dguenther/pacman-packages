@@ -1,0 +1,41 @@
+--- glib-2.87.2/glib/gutils.c.orig	2026-01-31 14:02:23.299265702 -0500
++++ glib-2.87.2/glib/gutils.c	2026-01-31 14:03:24.038420247 -0500
+@@ -44,7 +44,9 @@
+ #include <sys/stat.h>
+ #ifdef G_OS_UNIX
+ #include <pwd.h>
++#ifdef HAVE_SYS_UTSNAME_H
+ #include <sys/utsname.h>
++#endif
+ #include <unistd.h>
+ #endif
+ #include <sys/types.h>
+@@ -1579,6 +1581,7 @@
+   return g_steal_pointer (&result);
+ }
+ 
++#ifdef HAVE_SYS_UTSNAME_H
+ static gchar *
+ get_os_info_from_uname (const gchar *key_name)
+ {
+@@ -1663,6 +1666,7 @@
+   else
+     return NULL;
+ }
++#endif /* HAVE_SYS_UTSNAME_H */
+ #endif  /* defined (G_OS_UNIX) && !defined (__APPLE__) */
+ 
+ /**
+@@ -1717,7 +1721,11 @@
+   if (buffer != NULL)
+     result = get_os_info_from_os_release (key_name, buffer);
+   else
+-    result = get_os_info_from_uname (key_name);
++#ifdef HAVE_SYS_UTSNAME_H
++      result = get_os_info_from_uname (key_name);
++#else
++      result = NULL;
++#endif
+ 
+   g_free (buffer);
+   return g_steal_pointer (&result);

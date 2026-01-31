@@ -1,0 +1,26 @@
+--- glib-2.87.2/gio/gnetworking.h.in.orig	2026-01-31 15:22:15.807296982 -0500
++++ glib-2.87.2/gio/gnetworking.h.in	2026-01-31 15:22:29.423346186 -0500
+@@ -37,6 +37,15 @@
+ 
+ #include <sys/types.h>
+ 
++#ifdef __SWITCH__
++/* Nintendo Switch: Use stub headers for unavailable networking functionality */
++#include <sys/socket.h>
++#include <netinet/in.h>
++#include <arpa/inet.h>
++/* Include our stub headers for DNS/resolver functions */
++#include "switch-stubs/netdb.h"
++#include "switch-stubs/resolv.h"
++#else /* !__SWITCH__ */
+ #include <netdb.h>
+ #include <netinet/in.h>
+ #include <netinet/tcp.h>
+@@ -48,6 +57,7 @@
+ #include <arpa/inet.h>
+ #include <arpa/nameser.h>
+ @NAMESER_COMPAT_INCLUDE@
++#endif /* !__SWITCH__ */
+ 
+ #ifndef __GI_SCANNER__
+ 

@@ -1,0 +1,20 @@
+--- glib-2.87.2/gobject/meson.build.orig	2025-01-31 15:11:33.459975556 -0500
++++ glib-2.87.2/gobject/meson.build	2025-01-31 15:11:50.207964159 -0500
+@@ -176,10 +176,13 @@
+ )
+ meson.override_dependency('gobject-2.0', libgobject_dep)
+ 
+-gobject_query = executable('gobject-query', 'gobject-query.c',
+-  install : true,
+-  install_tag : 'bin-devel',
+-  dependencies : [libglib_dep, libgobject_dep, app_profile_dep])
++# Skip gobject-query on Nintendo Switch (horizon) - it requires POSIX functions not available
++if host_system != 'horizon'
++  gobject_query = executable('gobject-query', 'gobject-query.c',
++    install : true,
++    install_tag : 'bin-devel',
++    dependencies : [libglib_dep, libgobject_dep, app_profile_dep])
++endif
+ 
+ install_data('gobject_gdb.py',
+   install_dir : glib_pkgdatadir / 'gdb',

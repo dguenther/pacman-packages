@@ -1,0 +1,14 @@
+--- glib-2.87.2/gio/gunixsocketaddress.h.orig	2025-01-31 15:11:33.459975556 -0500
++++ glib-2.87.2/gio/gunixsocketaddress.h	2025-01-31 15:11:50.207964159 -0500
+@@ -24,6 +24,11 @@
+ 
+ #include <gio/gio.h>
+ 
++/* For struct sockaddr_un on Switch */
++#ifdef __SWITCH__
++#include <sys/un.h>
++#endif
++
+ G_BEGIN_DECLS
+ 
+ #define G_TYPE_UNIX_SOCKET_ADDRESS         (g_unix_socket_address_get_type ())

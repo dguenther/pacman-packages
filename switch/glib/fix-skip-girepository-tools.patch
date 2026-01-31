@@ -1,0 +1,50 @@
+--- a/girepository/meson.build
++++ b/girepository/meson.build
+@@ -220,15 +220,17 @@
+   },
+ )
+ 
+-executable('gi-dump-types',
+-  sources: 'gi-dump-types.c',
+-  dependencies: [
+-    libgirepository_dep,
+-    libgiounix_dep,
+-    libgiowin32_dep,
+-    app_profile_dep,
+-  ],
+-)
++if host_system != 'horizon'
++  executable('gi-dump-types',
++    sources: 'gi-dump-types.c',
++    dependencies: [
++      libgirepository_dep,
++      libgiounix_dep,
++      libgiowin32_dep,
++      app_profile_dep,
++    ],
++  )
++endif
+ 
+ pkgconfig_variables = [
+   'gidatadir=${datadir}/gobject-introspection-1.0',
+@@ -247,15 +249,16 @@
+   libraries: [libglib_dep, libgobject_dep],
+ )
+ 
+-subdir('compiler')
++if host_system != 'horizon'
++  subdir('compiler')
++  subdir('decompiler')
++  subdir('inspector')
++endif
+ 
+ if enable_gir
+   subdir('introspection')
+ endif
+ 
+-subdir('decompiler')
+-subdir('inspector')
+-
+ if build_tests
+   subdir('tests')
+ endif

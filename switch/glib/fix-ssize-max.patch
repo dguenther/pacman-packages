@@ -1,0 +1,14 @@
+--- glib-2.87.2/glib/giounix.c.orig	2026-01-19 14:18:49.000000000 -0500
++++ glib-2.87.2/glib/giounix.c	2026-01-31 19:45:00.000000000 -0500
+@@ -47,6 +47,11 @@
+ #define O_CLOEXEC 0
+ #endif
+
++/* Nintendo Switch and other platforms don't define SSIZE_MAX */
++#ifndef SSIZE_MAX
++#define SSIZE_MAX ((ssize_t)(SIZE_MAX / 2))
++#endif
++
+ #include "giochannel.h"
+
+ #include "gerror.h"

@@ -1,0 +1,125 @@
+pkgbasename=glib
+pkgname=switch-$pkgbasename
+pkgver=2.87.2
+pkgrel=1
+pkgdesc='GLib is a general-purpose, portable utility library, which provides many useful data types, macros, type conversions, string utilities, file utilities, a mainloop abstraction, and so on.'
+arch=('any')
+url='https://gitlab.gnome.org/GNOME/glib'
+license=('lgpl')
+options=(!strip libtool staticlibs)
+source=(
+  "https://download.gnome.org/sources/${pkgbasename}/${pkgver%.*}/${pkgbasename}-${pkgver}.tar.xz"
+  skip-network-check.patch
+  fix-posix-constants.patch
+  fix-pcre2-compat.patch
+  fix-rlimit.patch
+  fix-utsname.patch
+  fix-ssize-max.patch
+  fix-unix-fd-query.patch
+  fix-xdgmime-ntohl.patch
+  fix-gio-launch-desktop.patch
+  fix-skip-gtester.patch
+  fix-gnetworking.patch
+  fix-skip-gobject-query.patch
+  fix-unix-socket-include.patch
+  fix-gsocket-switch.patch
+  fix-gunixmounts-switch.patch
+  fix-skip-gio-tool.patch
+  fix-skip-girepository-tools.patch
+  fix-skip-fuzzing.patch
+  switch-stubs-netdb.h
+  switch-stubs-resolv.h
+  switch-stubs-sys-uio.h
+  switch-stubs-sys-un.h
+  switch-stubs-socket_extras.h
+)
+makedepends=("dkp-toolchain-vars" "dkp-meson-scripts" "switch-libiconv")
+depends=("switch-libiconv")
+groups=('switch-portlibs')
+
+build() {
+  cd ${pkgbasename}-${pkgver}
+
+  patch -p1 -i ${srcdir}/skip-network-check.patch
+  patch -p1 -i ${srcdir}/fix-posix-constants.patch
+  patch -p1 -i ${srcdir}/fix-pcre2-compat.patch
+  patch -p1 -i ${srcdir}/fix-rlimit.patch
+  patch -p1 -i ${srcdir}/fix-utsname.patch
+  patch -p1 -i ${srcdir}/fix-ssize-max.patch
+  patch -p1 -i ${srcdir}/fix-unix-fd-query.patch
+  patch -p1 -i ${srcdir}/fix-xdgmime-ntohl.patch
+  patch -p1 -i ${srcdir}/fix-gio-launch-desktop.patch
+  patch -p1 -i ${srcdir}/fix-skip-gtester.patch
+  patch -p1 -i ${srcdir}/fix-gnetworking.patch
+  patch -p1 -i ${srcdir}/fix-skip-gobject-query.patch
+  patch -p1 -i ${srcdir}/fix-unix-socket-include.patch
+  patch -p1 -i ${srcdir}/fix-gsocket-switch.patch
+  patch -p1 -i ${srcdir}/fix-gunixmounts-switch.patch
+  patch -p1 -i ${srcdir}/fix-skip-gio-tool.patch
+  patch -p1 -i ${srcdir}/fix-skip-girepository-tools.patch
+  patch -p1 -i ${srcdir}/fix-skip-fuzzing.patch
+
+  # Copy stub headers for Switch networking compatibility
+  mkdir -p gio/switch-stubs
+  mkdir -p gio/switch-stubs/sys
+  cp ${srcdir}/switch-stubs-netdb.h gio/switch-stubs/netdb.h
+  cp ${srcdir}/switch-stubs-resolv.h gio/switch-stubs/resolv.h
+  cp ${srcdir}/switch-stubs-sys-uio.h gio/switch-stubs/sys/uio.h
+  cp ${srcdir}/switch-stubs-sys-un.h gio/switch-stubs/sys/un.h
+  cp ${srcdir}/switch-stubs-socket_extras.h gio/switch-stubs/socket_extras.h
+
+  source /opt/devkitpro/switchvars.sh
+
+  # Generate meson cross file with stub headers prepended to c_args
+  /opt/devkitpro/meson-toolchain.sh switch > ../crossfile.txt
+  
+  # Patch the cross file to add stub headers include path
+  STUB_PATH="$PWD/gio/switch-stubs"
+  sed -i "s|c_args = \[|c_args = ['-isystem','$STUB_PATH',|" ../crossfile.txt
+  sed -i "s|cpp_args = \[|cpp_args = ['-isystem','$STUB_PATH',|" ../crossfile.txt
+  
+  PORTLIBS_PREFIX=$(/opt/devkitpro/portlibs_prefix.sh switch)
+  meson setup --buildtype=plain --cross-file="../crossfile.txt" --default-library=static --prefix="${PORTLIBS_PREFIX}" --libdir=lib \
+    -Dnls=disabled \
+    -Dxattr=false \
+    -Dtests=false \
+    -Dinstalled_tests=false \
+    -Dlibmount=disabled \
+    -Dselinux=disabled \
+    -Dintrospection=disabled \
+    build
+
+  ninja -C build
+}
+
+package() {
+  cd ${pkgbasename}-${pkgver}
+
+  DESTDIR="$pkgdir" ninja -C build install
+}
+
+sha256sums=('d6eb74a4f4ffc0b56df79ae3a939463b1d92c623f6c167d51aab24e303a851f3'
+            'e56186d3e9fdb1dad4720d2d6b5cf1fbf1ee282bb562f9af3f9a5be16436bad2'
+            '63e2f5d4da7ec644266ddda24a314592b79aff24b10fcebe6a77436e981c9e4a'
+            'aea81430f40cc65d370add4765442dc78e638be19be53b13225312e619a321d1'
+            '157a9ecf4fcb1303461589a05cc9d988a17742321033bcae796e01b7187b0568'
+            'f2364336988cf021ae83b4d6fc176507f035ac36e5565c127526ce9f878431b6'
+            'a8c4016a9167f12b113c23c0bfbc9bff2d858b3d0ecc85eee864291f4b357340'
+            'f12cde7a76a9c99bb088c1adbaa10dabc32d3514b94563e1f42a4822e4ad607c'
+            '5e77a2a4a691cc507681f3138c36606a69c74cf760683ef902a82d987f6662b0'
+            'e08b62ea778d14dc13ca73a0ea5788f2a2820b16a2c3ec52e451e7f926a33672'
+            '5a108b323fb36990350ea4434cc02b8e18c6e8b1da63b60be013c2f2e16c774a'
+            '0df9b4ea2dccd559fed1d375de6d6ab3984f4e8b8afe5ff7cf1a0c313df0594d'
+            '422efa799eab5009a6949f7a9f17bf99ba142e330cf34380a867fb26878d822c'
+            '18d241bd0b83ed0ad31efd115040513e1fdbd6e10d5a0fb98e8022a186de0af8'
+            'd824c1a34b2aac0cdef260aacd9db69d26cb2858626eef014731c23ea590d0cc'
+            'b7f7e9cd07473421f20cab2b38702fbb39c2542141182aeb5184f9abdd6699b6'
+            '52d72e308ecad0606d41491b8661501358c4de156193a10745840917c18caf81'
+            'ec653a4e3ec2d8b0558d9f9925fe522457fadf3c5adb9c69ab1827864783f469'
+            '884f0d9e8195e47bf17145a0308185424c0bd27f39e76f3ecd4fecb7e1479d5d'
+            '68b404fcda496cfe2e152d0e3f7f472f17ee141e30c4646a55d9c585207c4752'
+            '80363c54a37f6598502c45562f992ac8d0989606e00830faf4c74c711fd08f37'
+            '658ec2cfbbbee74a8c5fdbab839530b744ed26b6503b533612c34f159486b16b'
+            '561529063c088838000f328abb7216e838eedaaa01c7bc0b1ad349e13d08d067'
+            '852a9c9304f5f2619dc7ff8382dcb4ce5ff6651dfdb962e7f341e4acf4c0a9de')
+

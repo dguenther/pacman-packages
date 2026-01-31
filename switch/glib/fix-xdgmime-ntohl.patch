@@ -1,0 +1,18 @@
+--- glib-2.87.2/gio/xdgmime/xdgmimecache.c.orig	2026-01-31 14:43:02.433927344 -0500
++++ glib-2.87.2/gio/xdgmime/xdgmimecache.c	2026-01-31 14:43:12.481982678 -0500
+@@ -22,7 +22,15 @@
+ #include <fnmatch.h>
+ #include <assert.h>
+ 
++/* Nintendo Switch and other embedded platforms may not have netinet/in.h */
++#ifdef __SWITCH__
++#include <machine/endian.h>
++#ifndef ntohl
++#define ntohl(x) __bswap32(x)
++#endif
++#else
+ #include <netinet/in.h> /* for ntohl/ntohs */
++#endif
+ 
+ #ifdef HAVE_MMAP
+ #include <sys/mman.h>

@@ -1,0 +1,29 @@
+--- glib-2.87.2/glib/meson.build.orig	2026-01-31 15:11:33.459975556 -0500
++++ glib-2.87.2/glib/meson.build	2026-01-31 15:11:50.207964159 -0500
+@@ -524,15 +524,18 @@
+       dependencies : [libglib_dep, app_profile_dep])
+   endif
+ else
+-  gtester = executable('gtester', 'gtester.c',
+-    install : true,
+-    install_tag : 'bin-devel',
+-    c_args : ['-UG_DISABLE_ASSERT'],
+-    include_directories : configinc,
+-    dependencies : [libglib_dep, app_profile_dep])
++  # Skip gtester on Nintendo Switch (horizon) - it requires POSIX functions not available
++  if host_system != 'horizon'
++    gtester = executable('gtester', 'gtester.c',
++      install : true,
++      install_tag : 'bin-devel',
++      c_args : ['-UG_DISABLE_ASSERT'],
++      include_directories : configinc,
++      dependencies : [libglib_dep, app_profile_dep])
+ 
+-  # Provide tools for others when we're a subproject and they use the Meson GNOME module
+-  meson.override_find_program('gtester', gtester)
++    # Provide tools for others when we're a subproject and they use the Meson GNOME module
++    meson.override_find_program('gtester', gtester)
++  endif
+ endif
+ 
+ report_conf = configuration_data()

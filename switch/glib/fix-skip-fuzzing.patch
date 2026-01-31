@@ -1,0 +1,13 @@
+--- a/meson.build
++++ b/meson.build
+@@ -2729,7 +2729,9 @@ subdir('gthread')
+ subdir('gmodule')
+ subdir('gio')
+ subdir('girepository')
+-subdir('fuzzing')
++if host_system != 'horizon'
++  subdir('fuzzing')
++endif
+ if get_option('tests')
+   subdir('tests')
+ endif

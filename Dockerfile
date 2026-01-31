@@ -1,4 +1,4 @@
-FROM devkitpro/devkita64:20250512
+FROM devkitpro/devkita64:20251231
 RUN apt-get update && apt-get install -y \
     binutils \
     fakeroot \
@@ -9,11 +9,11 @@ RUN apt-get update && apt-get install -y \
     vim-nox \
     zstd
 
-RUN pip3 install meson
+RUN pip3 install --break-system-packages meson
 
 RUN useradd user
 
-RUN mkdir -p /packages/pixman /packages/cairo /packages/quickjs
+RUN mkdir -p /packages/pixman /packages/glib /packages/libiconv
 RUN chmod -R 777 /packages
 
 COPY dkp-toolchain-vars /dkp-toolchain-vars
@@ -37,50 +37,32 @@ USER root
 RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
 
 USER user
+WORKDIR /packages/libiconv
+COPY switch/libiconv/PKGBUILD switch/libiconv/libiconv-1.17.patch switch/libiconv/libiconv-1.17-wchar.patch ./
+RUN dkp-makepkg
+
+USER root
+RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
+
+USER user
+WORKDIR /packages/glib
+COPY switch/glib/PKGBUILD switch/glib/skip-network-check.patch switch/glib/fix-posix-constants.patch switch/glib/fix-pcre2-compat.patch switch/glib/fix-rlimit.patch switch/glib/fix-utsname.patch switch/glib/fix-ssize-max.patch switch/glib/fix-unix-fd-query.patch switch/glib/fix-xdgmime-ntohl.patch switch/glib/fix-gio-launch-desktop.patch switch/glib/fix-skip-gtester.patch switch/glib/fix-gnetworking.patch switch/glib/fix-skip-gobject-query.patch switch/glib/fix-unix-socket-include.patch switch/glib/fix-gsocket-switch.patch switch/glib/fix-gunixmounts-switch.patch switch/glib/fix-skip-gio-tool.patch switch/glib/fix-skip-girepository-tools.patch switch/glib/fix-skip-fuzzing.patch ./
+COPY switch/glib/switch-stubs/netdb.h ./switch-stubs-netdb.h
+COPY switch/glib/switch-stubs/resolv.h ./switch-stubs-resolv.h
+COPY switch/glib/switch-stubs/sys/uio.h ./switch-stubs-sys-uio.h
+COPY switch/glib/switch-stubs/sys/un.h ./switch-stubs-sys-un.h
+COPY switch/glib/switch-stubs/socket_extras.h ./switch-stubs-socket_extras.h
+RUN dkp-makepkg
+
+USER root
+RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
+
+USER user
 WORKDIR /packages/pixman
 COPY switch/pixman/PKGBUILD .
 RUN dkp-makepkg
 
 USER root
 RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
-
-USER user
-WORKDIR /packages/cairo
-COPY switch/cairo/PKGBUILD .
-RUN dkp-makepkg
-
-USER root
-RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
-
-USER user
-WORKDIR /packages/harfbuzz
-COPY switch/harfbuzz/PKGBUILD .
-RUN dkp-makepkg
-
-USER root
-RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
-
-USER user
-WORKDIR /packages/quickjs
-COPY switch/quickjs/PKGBUILD .
-RUN dkp-makepkg
-
-USER root
-RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
-
-USER user
-WORKDIR /packages/wasm3
-COPY switch/wasm3/PKGBUILD .
-RUN dkp-makepkg
-
-USER root
-RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
-
-WORKDIR /tmp/quickjs
-RUN curl -sfLS "https://github.com/quickjs-ng/quickjs/archive/refs/tags/v0.10.1.tar.gz" | tar xzv --strip-components=1 && \
-  make && \
-  cp -v build/qjsc /usr/local/bin && \
-  cd .. && \
-  rm -rf /tmp/quickjs
 
 WORKDIR /

@@ -1,0 +1,150 @@
+--- glib-2.87.2/gio/meson.build	2026-01-19 14:18:49.000000000 -0500
++++ meson.build.orig	2026-01-31 13:33:00.807168752 -0500
+@@ -16,143 +16,12 @@
+ 
+ gnetworking_h_conf = configuration_data()
+ 
++# Skip all network checks for embedded platforms without network support
++# (Nintendo Switch and similar embedded platforms)
+ gnetworking_h_nameser_compat_include = ''
++network_libs = []
++network_args = []
+ 
+-if host_system not in ['windows', 'android']
+-  # Don't check for C_IN on Android since it does not define it in public
+-  # headers, we define it ourselves wherever necessary
+-  if not cc.compiles('''#include <sys/types.h>
+-                        #include <arpa/nameser.h>
+-                        int qclass = C_IN;''',
+-                     name : 'C_IN in public headers (no arpa/nameser_compat.h needed)')
+-    if cc.compiles('''#include <sys/types.h>
+-                      #include <arpa/nameser.h>
+-                      #include <arpa/nameser_compat.h>
+-                      int qclass = C_IN;''',
+-                   name : 'arpa/nameser_compat.h needed for C_IN')
+-      gnetworking_h_nameser_compat_include = '#include <arpa/nameser_compat.h>'
+-    else
+-      error('Could not find required includes for ARPA C_IN')
+-    endif
+-  endif
+-endif
+-
+-network_libs = [ ]
+-network_args = [ ]
+-if host_system != 'windows'
+-  # res_query()
+-  res_query_test = '''#include <resolv.h>
+-                      int main (int argc, char ** argv) {
+-                        return res_query("test", 0, 0, (void *)0, 0);
+-                      }'''
+-  res_query_test_full = '''#include <sys/types.h>
+-                           #include <netinet/in.h>
+-                           #include <arpa/nameser.h>
+-                        ''' + res_query_test
+-  if not cc.links(res_query_test_full, name : 'res_query()')
+-    if cc.links(res_query_test_full, args : '-lresolv', name : 'res_query() in -lresolv')
+-      network_libs += [ cc.find_library('resolv') ]
+-      network_args += [ '-lresolv' ]
+-    elif cc.links(res_query_test, args : '-lbind', name : 'res_query() in -lbind')
+-      network_libs += [ cc.find_library('bind') ]
+-      network_args += [ '-lbind' ]
+-    elif cc.links(res_query_test, args : '-lsocket', name : 'res_query() in -lsocket')
+-      network_libs += [ cc.find_library('socket') ]
+-      network_args += [ '-lsocket' ]
+-    else
+-      error('Could not find res_query()')
+-    endif
+-  endif
+-
+-  # socket()
+-  socket_test = '''#include <sys/types.h>
+-                   #include <sys/socket.h>
+-                   int main (int argc, char ** argv) {
+-                     return socket(1, 2, 3);
+-                   }'''
+-  if not cc.links(socket_test, name : 'socket()')
+-    if cc.links(socket_test, args : '-lsocket', name : 'socket() in -lsocket')
+-      network_libs += [ cc.find_library('socket') ]
+-      network_args += [ '-lsocket' ]
+-    else
+-      error('Could not find socket()')
+-    endif
+-  endif
+-
+-  # dn_comp()
+-  if cc.links('''#include <resolv.h>
+-                 int main (int argc, char ** argv) {
+-                   return dn_comp(NULL, NULL, 0, NULL, NULL) == -1;
+-                 } ''', args : network_args, name : 'dn_comp()')
+-    glib_conf.set('HAVE_DN_COMP', 1)
+-  endif
+-
+-  # res_nclose()
+-  if cc.links('''#include <sys/types.h>
+-                 #include <netinet/in.h>
+-                 #include <arpa/nameser.h>
+-                 #include <resolv.h>
+-                 int main (int argc, char ** argv) {
+-                   struct __res_state res;
+-                   res_nclose(&res);
+-                   return 0;
+-                 }''', args : network_args, name : 'res_nclose()')
+-    glib_conf.set('HAVE_RES_NCLOSE', 1)
+-  endif
+-
+-  # res_ndestroy()
+-  if cc.links('''#include <sys/types.h>
+-                 #include <netinet/in.h>
+-                 #include <arpa/nameser.h>
+-                 #include <resolv.h>
+-                 int main (int argc, char ** argv) {
+-                   struct __res_state res;
+-                   res_ndestroy(&res);
+-                   return 0;
+-                 }''', args : network_args, name : 'res_ndestroy()')
+-    glib_conf.set('HAVE_RES_NDESTROY', 1)
+-  endif
+-
+-  # res_ninit()
+-  if cc.links('''#include <sys/types.h>
+-                 #include <netinet/in.h>
+-                 #include <arpa/nameser.h>
+-                 #include <resolv.h>
+-                 int main (int argc, char ** argv) {
+-                   struct __res_state res;
+-                   return res_ninit(&res);
+-                 }''', args : network_args, name : 'res_ninit()')
+-    glib_conf.set('HAVE_RES_NINIT', 1)
+-  endif
+-
+-  # res_nquery()
+-  if cc.links('''#include <sys/types.h>
+-                 #include <netinet/in.h>
+-                 #include <arpa/nameser.h>
+-                 #include <resolv.h>
+-                 int main (int argc, char ** argv) {
+-                   struct __res_state res;
+-                   return res_nquery(&res, "test", 0, 0, (void *)0, 0);
+-                 }''', args : network_args, name : 'res_nquery()')
+-    glib_conf.set('HAVE_RES_NQUERY', 1)
+-  endif
+-
+-  if cc.has_type('struct ip_mreqn', prefix : '#include <netinet/in.h>')
+-    glib_conf.set('HAVE_IP_MREQN', 1)
+-  endif
+-
+-  if cc.compiles('''#include <sys/ioctl.h>
+-                    #include <net/if.h>
+-                    int main (int argc, char ** argv) {
+-                      struct ifreq ifr;
+-                      ioctl(0, SIOCGIFADDR, &ifr);
+-                      return 0;
+-                    }''',
+-                 name : 'ioctl with request SIOCGIFADDR')
+-    glib_conf.set('HAVE_SIOCGIFADDR', '/**/')
+-  endif
+-
+-endif
+ 
+ if host_system == 'android'
+   # struct ip_mreq_source definition is broken on Android NDK <= r16

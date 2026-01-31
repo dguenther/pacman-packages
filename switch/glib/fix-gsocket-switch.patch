@@ -1,0 +1,13 @@
+--- glib-2.87.2/gio/gsocket.c.orig
++++ glib-2.87.2/gio/gsocket.c
+@@ -55,6 +55,10 @@
+ #ifdef G_OS_UNIX
+ #include <sys/uio.h>
+ #endif
++
++#ifdef __SWITCH__
++#include "socket_extras.h"
++#endif
+ 
+ #define GOBJECT_COMPILATION
+ #include "gobject/gtype-private.h" /* For _PRELUDE type define */

@@ -1,0 +1,11 @@
+--- lib/loop_wchar.h.orig	2022-05-15 21:21:08.000000000 +0000
++++ lib/loop_wchar.h	2026-01-31 18:15:00.000000000 +0000
+@@ -36,8 +36,6 @@
+ # include <time.h>
+ # include <wchar.h>
+ # define BUF_SIZE 64  /* assume MB_LEN_MAX <= 64 */
+-  /* Some systems, like BeOS, have multibyte encodings but lack mbstate_t.  */
+-  extern size_t mbrtowc ();
+ # ifdef mbstate_t
+ #  define mbrtowc(pwc, s, n, ps) (mbrtowc)(pwc, s, n, 0)
+ #  define mbsinit(ps) 1

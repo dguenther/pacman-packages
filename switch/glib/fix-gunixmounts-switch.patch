@@ -1,0 +1,76 @@
+--- glib-2.87.2/gio/gunixmounts.c.orig
++++ glib-2.87.2/gio/gunixmounts.c
+@@ -1107,6 +1107,50 @@ _g_get_unix_mounts (void)
+   return NULL;
+ }
+ 
++/* Nintendo Switch (horizon) {{{2 */
++#elif defined (__SWITCH__)
++
++static char *
++get_mtab_monitor_file (void)
++{
++  /* Not implemented on Nintendo Switch */
++  return NULL;
++}
++
++static GUnixMountEntry **
++_g_unix_mounts_get_from_file (const char *table_path,
++                              uint64_t   *time_read_out,
++                              size_t     *n_entries_out)
++{
++  /* Not implemented on Nintendo Switch */
++  if (time_read_out != NULL)
++    *time_read_out = 0;
++  if (n_entries_out != NULL)
++    *n_entries_out = 0;
++
++  return NULL;
++}
++
++static GList *
++_g_get_unix_mounts (void)
++{
++  /* Not implemented on Nintendo Switch */
++  return NULL;
++}
++
++static GList *
++_g_get_unix_mount_points (void)
++{
++  /* Not implemented on Nintendo Switch */
++  return NULL;
++}
++
++static guint64
++get_mount_table_timestamp (void)
++{
++  return 0;
++}
++
+ /* Common code {{{2 */
+ #else
+ #error No _g_get_unix_mounts() implementation for system
+@@ -1722,6 +1766,22 @@ _g_unix_mount_points_get_from_file (const char *table_path,
+   return NULL;
+ }
+ 
++/* Nintendo Switch (horizon) {{{2 */
++#elif defined (__SWITCH__)
++
++static GUnixMountPoint **
++_g_unix_mount_points_get_from_file (const char *table_path,
++                                    uint64_t   *time_read_out,
++                                    size_t     *n_points_out)
++{
++  /* Not implemented on Nintendo Switch */
++  if (time_read_out != NULL)
++    *time_read_out = 0;
++  if (n_points_out != NULL)
++    *n_points_out = 0;
++  return NULL;
++}
++
+ /* Common code {{{2 */
+ #else
+ #error No g_get_mount_table() implementation for system
