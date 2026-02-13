@@ -47,7 +47,7 @@ RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
 
 USER user
 WORKDIR /packages/glib
-COPY switch/glib/PKGBUILD switch/glib/skip-network-check.patch switch/glib/fix-posix-constants.patch switch/glib/fix-pcre2-compat.patch switch/glib/fix-rlimit.patch switch/glib/fix-utsname.patch switch/glib/fix-ssize-max.patch switch/glib/fix-unix-fd-query.patch switch/glib/fix-xdgmime-ntohl.patch switch/glib/fix-gio-launch-desktop.patch switch/glib/fix-skip-gtester.patch switch/glib/fix-gnetworking.patch switch/glib/fix-skip-gobject-query.patch switch/glib/fix-unix-socket-include.patch switch/glib/fix-gsocket-switch.patch switch/glib/fix-gunixmounts-switch.patch switch/glib/fix-skip-gio-tool.patch switch/glib/fix-skip-girepository-tools.patch switch/glib/fix-skip-fuzzing.patch ./
+COPY switch/glib/PKGBUILD switch/glib/skip-network-check.patch switch/glib/fix-posix-constants.patch switch/glib/fix-pcre2-compat.patch switch/glib/fix-rlimit.patch switch/glib/fix-utsname.patch switch/glib/fix-ssize-max.patch switch/glib/fix-unix-fd-query.patch switch/glib/fix-xdgmime-ntohl.patch switch/glib/fix-gio-launch-desktop.patch switch/glib/fix-skip-gtester.patch switch/glib/fix-gnetworking.patch switch/glib/fix-skip-gobject-query.patch switch/glib/fix-unix-socket-include.patch switch/glib/fix-gsocket-switch.patch switch/glib/fix-gunixmounts-switch.patch switch/glib/fix-skip-gio-tool.patch switch/glib/fix-skip-girepository-tools.patch switch/glib/fix-skip-fuzzing.patch switch/glib/fix-gwakeup-switch.patch ./
 COPY switch/glib/switch-stubs/netdb.h ./switch-stubs-netdb.h
 COPY switch/glib/switch-stubs/resolv.h ./switch-stubs-resolv.h
 COPY switch/glib/switch-stubs/sys/uio.h ./switch-stubs-sys-uio.h

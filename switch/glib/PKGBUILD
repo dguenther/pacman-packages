@@ -27,6 +27,7 @@ source=(
   fix-skip-gio-tool.patch
   fix-skip-girepository-tools.patch
   fix-skip-fuzzing.patch
+  fix-gwakeup-switch.patch
   switch-stubs-netdb.h
   switch-stubs-resolv.h
   switch-stubs-sys-uio.h
@@ -58,6 +59,7 @@ build() {
   patch -p1 -i ${srcdir}/fix-skip-gio-tool.patch
   patch -p1 -i ${srcdir}/fix-skip-girepository-tools.patch
   patch -p1 -i ${srcdir}/fix-skip-fuzzing.patch
+  patch -p1 -i ${srcdir}/fix-gwakeup-switch.patch
 
   # Copy stub headers for Switch networking compatibility
   mkdir -p gio/switch-stubs
@@ -117,6 +119,7 @@ sha256sums=('d6eb74a4f4ffc0b56df79ae3a939463b1d92c623f6c167d51aab24e303a851f3'
             '52d72e308ecad0606d41491b8661501358c4de156193a10745840917c18caf81'
             'ec653a4e3ec2d8b0558d9f9925fe522457fadf3c5adb9c69ab1827864783f469'
             '884f0d9e8195e47bf17145a0308185424c0bd27f39e76f3ecd4fecb7e1479d5d'
+            'fc0c151a010a0b0afba0a39f6df5feff0291594ef870318f3371b141cc7269f4'
             '68b404fcda496cfe2e152d0e3f7f472f17ee141e30c4646a55d9c585207c4752'
             '80363c54a37f6598502c45562f992ac8d0989606e00830faf4c74c711fd08f37'
             '658ec2cfbbbee74a8c5fdbab839530b744ed26b6503b533612c34f159486b16b'

@@ -1,0 +1,81 @@
+--- glib-2.87.2/glib/gwakeup.c.orig	2026-01-19 14:18:49.000000000 -0500
++++ glib-2.87.2/glib/gwakeup.c	2026-02-08 12:00:00.000000000 -0500
+@@ -113,6 +113,14 @@
+ #include "glib-unix.h"
+ #include <fcntl.h>
+
++#ifdef __SWITCH__
++#include <string.h>
++#include <sys/socket.h>
++#include <netinet/in.h>
++#include <arpa/inet.h>
++#include <errno.h>
++#endif
++
+ #if defined (HAVE_EVENTFD)
+ #include <sys/eventfd.h>
+ #endif
+@@ -136,6 +144,55 @@
+ GWakeup *
+ g_wakeup_new (void)
+ {
++#ifdef __SWITCH__
++  /* Nintendo Switch has neither eventfd nor pipe().
++   * Use a self-connected TCP socket pair on loopback instead. */
++  GWakeup *wakeup;
++  int listener, client, server;
++  struct sockaddr_in addr;
++  socklen_t addrlen = sizeof (addr);
++
++  wakeup = g_slice_new (GWakeup);
++
++  listener = socket (AF_INET, SOCK_STREAM, 0);
++  if (listener < 0)
++    g_error ("Creating socket for GWakeup: %s", g_strerror (errno));
++
++  memset (&addr, 0, sizeof (addr));
++  addr.sin_family = AF_INET;
++  addr.sin_addr.s_addr = htonl (INADDR_LOOPBACK);
++  addr.sin_port = 0;
++
++  if (bind (listener, (struct sockaddr *) &addr, sizeof (addr)) < 0)
++    g_error ("Binding socket for GWakeup: %s", g_strerror (errno));
++
++  if (getsockname (listener, (struct sockaddr *) &addr, &addrlen) < 0)
++    g_error ("Getting socket name for GWakeup: %s", g_strerror (errno));
++
++  if (listen (listener, 1) < 0)
++    g_error ("Listening for GWakeup: %s", g_strerror (errno));
++
++  client = socket (AF_INET, SOCK_STREAM, 0);
++  if (client < 0)
++    g_error ("Creating client socket for GWakeup: %s", g_strerror (errno));
++
++  if (connect (client, (struct sockaddr *) &addr, sizeof (addr)) < 0)
++    g_error ("Connecting for GWakeup: %s", g_strerror (errno));
++
++  server = accept (listener, NULL, NULL);
++  if (server < 0)
++    g_error ("Accepting for GWakeup: %s", g_strerror (errno));
++
++  close (listener);
++
++  fcntl (server, F_SETFL, fcntl (server, F_GETFL) | O_NONBLOCK);
++  fcntl (client, F_SETFL, fcntl (client, F_GETFL) | O_NONBLOCK);
++
++  wakeup->fds[0] = server;
++  wakeup->fds[1] = client;
++
++  return wakeup;
++#else
+   GError *error = NULL;
+   GWakeup *wakeup;
+
+@@ -166,6 +223,7 @@
+     g_error ("Set pipes non-blocking for GWakeup: %s", error->message);
+
+   return wakeup;
++#endif /* __SWITCH__ */
+ }
+
+ /*< private >
