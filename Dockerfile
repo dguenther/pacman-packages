@@ -1,6 +1,7 @@
 FROM devkitpro/devkita64:20251231
 RUN apt-get update && apt-get install -y \
     binutils \
+    ccache \
     fakeroot \
     file \
     jq \
