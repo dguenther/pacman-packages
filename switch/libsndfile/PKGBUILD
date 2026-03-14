@@ -1,0 +1,73 @@
+# Maintainer: devkitPro contributors
+
+pkgname=switch-libsndfile
+pkgver=1.2.2
+pkgrel=3
+pkgdesc='A C library for reading and writing files containing sampled sound'
+arch=('any')
+url='https://libsndfile.github.io/libsndfile/'
+license=('LGPL')
+options=(!strip libtool staticlibs)
+source=(
+  "https://github.com/libsndfile/libsndfile/releases/download/${pkgver}/libsndfile-${pkgver}.tar.xz"
+  "libsndfile-mpeg-decode-without-lame.patch"
+)
+sha256sums=(
+  '3799ca9924d3125038880367bf1468e53a1b7e3686a934f098b7e1d286cdb80e'
+  '68d1c70531f59bad0de38d40f966322a4973f545685d79ec25ad2a7e95f0f42a'
+)
+makedepends=('dkp-toolchain-vars' 'switch-pkg-config' 'switch-cmake')
+depends=(
+  'switch-libogg'
+  'switch-libvorbis'
+  'switch-flac'
+  'switch-libopus'
+  'switch-mpg123'
+)
+groups=('switch-portlibs')
+
+prepare() {
+  cd "libsndfile-${pkgver}"
+
+  # The switch toolchain path trips libsndfile's config-package mode,
+  # but portlibs provides pkg-config modules instead of CMake package configs.
+  sed -i 's/if (CMAKE_FIND_PACKAGE_PREFER_CONFIG)/if (FALSE)/' \
+   cmake/SndFileChecks.cmake
+
+  # Enable MPEG decode support when mpg123 is available, even if mp3lame is not.
+  patch -Np1 -i "$srcdir/libsndfile-mpeg-decode-without-lame.patch"
+}
+
+build() {
+  cd "libsndfile-${pkgver}"
+
+  source /opt/devkitpro/switchvars.sh
+  export PKG_CONFIG="${PORTLIBS_PREFIX}/bin/aarch64-none-elf-pkg-config"
+
+  aarch64-none-elf-cmake -S . -B build \
+    -DCMAKE_INSTALL_PREFIX="${PORTLIBS_PREFIX}" \
+    -DCMAKE_C_FLAGS="${CFLAGS} ${CPPFLAGS}" \
+    -DCMAKE_CXX_FLAGS="${CXXFLAGS} ${CPPFLAGS}" \
+    -DPKG_CONFIG_EXECUTABLE="${PKG_CONFIG}" \
+    -DBUILD_SHARED_LIBS=OFF \
+    -DBUILD_PROGRAMS=OFF \
+    -DBUILD_EXAMPLES=OFF \
+    -DBUILD_TESTING=OFF \
+    -DBUILD_REGTEST=OFF \
+    -DENABLE_MPEG=ON \
+    -DENABLE_CPACK=OFF \
+    -G "Unix Makefiles"
+
+  cmake --build build
+}
+
+package() {
+  cd "libsndfile-${pkgver}"
+
+  source /opt/devkitpro/switchvars.sh
+
+  DESTDIR="$pkgdir" cmake --install build
+
+  install -Dm644 COPYING \
+    "${pkgdir}${PORTLIBS_PREFIX}/licenses/${pkgname}/COPYING"
+}

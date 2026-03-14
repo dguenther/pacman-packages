@@ -1,0 +1,134 @@
+diff -uNr libsndfile-1.2.2/CMakeLists.txt libsndfile-1.2.2.modified/CMakeLists.txt
+--- libsndfile-1.2.2/CMakeLists.txt	2023-08-13 05:20:17.000000000 -0400
++++ libsndfile-1.2.2.modified/CMakeLists.txt	2026-02-16 18:51:57.905996147 -0500
+@@ -131,6 +131,7 @@
+ 
+ set (ENABLE_EXPERIMENTAL_CODE ${ENABLE_EXPERIMENTAL})
+ set (HAVE_MPEG ${ENABLE_MPEG})
++set (HAVE_MP3LAME ${mp3lame_FOUND})
+ set (HAVE_SPEEX ${ENABLE_EXPERIMENTAL})
+ 
+ add_feature_info (BUILD_SHARED_LIBS BUILD_SHARED_LIBS "build shared libraries")
+@@ -235,7 +236,9 @@
+ 	endif ()
+ 	if (ENABLE_MPEG)
+ 		set (EXTERNAL_MPEG_REQUIRE "libmpg123")
+-		set (EXTERNAL_MPEG_LIBS "-lmp3lame")
++		if (HAVE_MP3LAME)
++			set (EXTERNAL_MPEG_LIBS "-lmp3lame")
++		endif ()
+ 	endif ()
+ 
+ 	configure_file (sndfile.pc.in sndfile.pc @ONLY)
+@@ -397,7 +400,7 @@
+ 		$<$<AND:$<BOOL:${ENABLE_EXPERIMENTAL}>,$<BOOL:${HAVE_EXTERNAL_XIPH_LIBS}>,$<BOOL:${HAVE_SPEEX}>>:Speex::Speex>
+ 		$<$<BOOL:${HAVE_EXTERNAL_XIPH_LIBS}>:Opus::opus>
+ 		$<$<BOOL:${HAVE_MPEG}>:MPG123::libmpg123>
+-		$<$<BOOL:${HAVE_MPEG}>:mp3lame::mp3lame>
++		$<$<AND:$<BOOL:${HAVE_MPEG}>,$<BOOL:${HAVE_MP3LAME}>>:mp3lame::mp3lame>
+ 	)
+ set_target_properties (sndfile PROPERTIES
+ 	PUBLIC_HEADER "${sndfile_HDRS}"
+diff -uNr libsndfile-1.2.2/cmake/SndFileChecks.cmake libsndfile-1.2.2.modified/cmake/SndFileChecks.cmake
+--- libsndfile-1.2.2/cmake/SndFileChecks.cmake	2023-05-20 14:22:29.000000000 -0400
++++ libsndfile-1.2.2.modified/cmake/SndFileChecks.cmake	2026-02-16 18:51:57.903321911 -0500
+@@ -51,7 +51,7 @@
+ 
+ find_package (mp3lame)
+ find_package (mpg123 1.25.10)
+-if (TARGET mp3lame::mp3lame AND (TARGET MPG123::libmpg123))
++if (TARGET MPG123::libmpg123)
+ 	set (HAVE_MPEG_LIBS 1)
+ else ()
+ 	set (HAVE_MPEG_LIBS 0)
+diff -uNr libsndfile-1.2.2/cmake/SndFileConfig.cmake.in libsndfile-1.2.2.modified/cmake/SndFileConfig.cmake.in
+--- libsndfile-1.2.2/cmake/SndFileConfig.cmake.in	2023-05-20 14:22:29.000000000 -0400
++++ libsndfile-1.2.2.modified/cmake/SndFileConfig.cmake.in	2026-02-16 18:51:57.907429773 -0500
+@@ -22,8 +22,10 @@
+ endif ()
+ 
+ if (SndFile_WITH_MPEG AND NOT @BUILD_SHARED_LIBS@)
+-	find_dependency (mp3lame)
+ 	find_dependency (mpg123)
++	if (@HAVE_MP3LAME@)
++		find_dependency (mp3lame)
++	endif ()
+ endif ()
+ 
+ if (NOT @BUILD_SHARED_LIBS@)
+diff -uNr libsndfile-1.2.2/src/config.h.cmake libsndfile-1.2.2.modified/src/config.h.cmake
+--- libsndfile-1.2.2/src/config.h.cmake	2023-05-20 14:22:29.000000000 -0400
++++ libsndfile-1.2.2.modified/src/config.h.cmake	2026-02-16 18:51:57.908197587 -0500
+@@ -43,9 +43,12 @@
+ /* Will be set to 1 if flac, ogg and vorbis are available. */
+ #cmakedefine01 HAVE_EXTERNAL_XIPH_LIBS
+ 
+-/* Will be set to 1 if lame and mpg123 are available. */
++/* Will be set to 1 if mpg123 is available. */
+ #cmakedefine01 HAVE_MPEG
+ 
++/* Will be set to 1 if mp3lame is available. */
++#cmakedefine01 HAVE_MP3LAME
++
+ /* Define to 1 if you have the `floor' function. */
+ #cmakedefine01 HAVE_FLOOR
+ 
+diff -uNr libsndfile-1.2.2/src/id3.c libsndfile-1.2.2.modified/src/id3.c
+--- libsndfile-1.2.2/src/id3.c	2021-05-17 05:12:28.000000000 -0400
++++ libsndfile-1.2.2.modified/src/id3.c	2026-02-16 18:51:57.905184321 -0500
+@@ -28,7 +28,7 @@
+ #include	"common.h"
+ #include	"id3.h"
+ 
+-#if HAVE_MPEG
++#if HAVE_MP3LAME
+ #include	<lame/lame.h>
+ 
+ struct id3v1_genre_handler_userdata
+diff -uNr libsndfile-1.2.2/src/mpeg_l3_encode.c libsndfile-1.2.2.modified/src/mpeg_l3_encode.c
+--- libsndfile-1.2.2/src/mpeg_l3_encode.c	2021-10-24 06:54:59.000000000 -0400
++++ libsndfile-1.2.2.modified/src/mpeg_l3_encode.c	2026-02-16 18:51:57.909111181 -0500
+@@ -23,7 +23,7 @@
+ #include	"mpeg.h"
+ 
+ 
+-#if HAVE_MPEG
++#if HAVE_MPEG && HAVE_MP3LAME
+ 
+ #include <lame/lame.h>
+ 
+@@ -773,7 +773,7 @@
+ 	return total ;
+ }
+ 
+-#else /* HAVE_MPEG */
++#else /* HAVE_MPEG && HAVE_MP3LAME */
+ 
+ int
+ mpeg_l3_encoder_init (SF_PRIVATE *psf, int UNUSED (vbr))
+@@ -781,4 +781,25 @@
+ 	return SFE_UNIMPLEMENTED ;
+ } /* mpeg_l3_encoder_init */
+ 
++int
++mpeg_l3_encoder_write_id3tag (SF_PRIVATE * UNUSED (psf))
++{	return SFE_UNIMPLEMENTED ;
++} /* mpeg_l3_encoder_write_id3tag */
++
++int
++mpeg_l3_encoder_set_quality (SF_PRIVATE * UNUSED (psf), double UNUSED (compression))
++{	return SF_FALSE ;
++} /* mpeg_l3_encoder_set_quality */
++
++int
++mpeg_l3_encoder_set_bitrate_mode (SF_PRIVATE * UNUSED (psf), int UNUSED (mode))
++{	return SF_FALSE ;
++} /* mpeg_l3_encoder_set_bitrate_mode */
++
++int
++mpeg_l3_encoder_get_bitrate_mode (SF_PRIVATE * UNUSED (psf))
++{	return SF_BITRATE_MODE_VARIABLE ;
++} /* mpeg_l3_encoder_get_bitrate_mode */
++
+ #endif
++

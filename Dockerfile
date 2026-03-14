@@ -1,7 +1,8 @@
-FROM devkitpro/devkita64:20251231
+FROM devkitpro/devkita64:20260219
 RUN apt-get update && apt-get install -y \
     binutils \
     ccache \
+    cmake \
     fakeroot \
     file \
     jq \
@@ -14,7 +15,8 @@ RUN pip3 install --break-system-packages meson
 
 RUN useradd user
 
-RUN mkdir -p /packages/pixman /packages/glib /packages/libiconv
+RUN mkdir -p /packages/boost /packages/glib /packages/libiconv /packages/libsndfile /packages/pixman 
+
 RUN chmod -R 777 /packages
 
 COPY dkp-toolchain-vars /dkp-toolchain-vars
@@ -61,6 +63,22 @@ RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
 USER user
 WORKDIR /packages/pixman
 COPY switch/pixman/PKGBUILD .
+RUN dkp-makepkg
+
+USER root
+RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
+
+USER user
+WORKDIR /packages/boost
+COPY switch/boost/PKGBUILD ./
+RUN dkp-makepkg
+
+USER root
+RUN dkp-pacman -U *.pkg.tar.zst --noconfirm
+
+USER user
+WORKDIR /packages/libsndfile
+COPY switch/libsndfile/PKGBUILD switch/libsndfile/libsndfile-mpeg-decode-without-lame.patch ./
 RUN dkp-makepkg
 
 USER root

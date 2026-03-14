@@ -1,0 +1,82 @@
+# Maintainer: devkitPro contributors
+
+pkgname=switch-boost
+pkgver=1.87.0
+_pkgver_underscored=${pkgver//./_}
+pkgrel=1
+pkgdesc='Boost C++ Libraries for Nintendo Switch homebrew development'
+arch=('any')
+url='https://www.boost.org/'
+license=('BSL-1.0')
+options=(!strip libtool staticlibs)
+source=("https://archives.boost.io/release/${pkgver}/source/boost_${_pkgver_underscored}.tar.bz2")
+sha256sums=('af57be25cb4c4f4b413ed692fe378affb4352ea50fbe294a11ef548f4d527d89')
+makedepends=('dkp-toolchain-vars')
+groups=('switch-portlibs')
+
+build() {
+  cd "boost_${_pkgver_underscored}"
+
+  source /opt/devkitpro/switchvars.sh
+
+  cat > user-config.jam <<EOF
+using gcc : switch : ${CXX} :
+    <archiver>${AR}
+    <cxxflags>"${CXXFLAGS} ${CPPFLAGS}"
+    <compileflags>"${CFLAGS} ${CPPFLAGS}"
+    <linkflags>"${LDFLAGS}" ;
+EOF
+
+  ./bootstrap.sh --with-toolset=gcc
+
+  ./b2 -q \
+    --user-config=user-config.jam \
+    --prefix="${PORTLIBS_PREFIX}" \
+    toolset=gcc-switch \
+    target-os=linux \
+    architecture=arm \
+    address-model=64 \
+    binary-format=elf \
+    abi=aapcs \
+    variant=release \
+    link=static \
+    runtime-link=static \
+    threading=single \
+    --layout=system \
+    --with-system \
+    --with-filesystem \
+    --with-program_options \
+    --with-regex \
+    --with-serialization \
+    stage
+}
+
+package() {
+  cd "boost_${_pkgver_underscored}"
+
+  source /opt/devkitpro/switchvars.sh
+
+  ./b2 -q \
+    --user-config=user-config.jam \
+    --prefix="${pkgdir}${PORTLIBS_PREFIX}" \
+    toolset=gcc-switch \
+    target-os=linux \
+    architecture=arm \
+    address-model=64 \
+    binary-format=elf \
+    abi=aapcs \
+    variant=release \
+    link=static \
+    runtime-link=static \
+    threading=single \
+    --layout=system \
+    --with-system \
+    --with-filesystem \
+    --with-program_options \
+    --with-regex \
+    --with-serialization \
+    install
+
+  install -Dm644 LICENSE_1_0.txt \
+    "${pkgdir}${PORTLIBS_PREFIX}/licenses/${pkgname}/LICENSE_1_0.txt"
+}
